@@ -185,7 +185,7 @@ onValueHelpOk: function () {
                     and: false
                 })
             ];
-            oView.setBusy(true);
+           // oView.setBusy(true);
 
             var okunr = [];
             aTokens.map(function (oToken) {
