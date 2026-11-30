@@ -39,17 +39,57 @@
     valueHelpRequest=".onDivisionValueHelp"/>
     </fb:control>
 </fb:FilterGroupItem>
-<fb:FilterGroupItem groupName="__basic" name="DateRange" label="Date Range" mandatory="true" visibleInFilterBar="true">
+
+<fb:FilterGroupItem groupName="__basic" name="Status" label="Type" mandatory="true" visibleInFilterBar="true">
+        <fb:control>
+    <Select
+    id="inpStatus"
+    width="180px"
+    selectedKey="{filter>/Status}" change="onStatusChange">
+
+    <items>
+         <core:Item key="" text="" />
+        <core:Item key="A" text="All Items" />
+        <core:Item key="O" text="Open Items" />
+        <core:Item key="C" text="Cleared Items" />
+    </items>
+
+</Select>
+    </fb:control>
+</fb:FilterGroupItem>
+
+<fb:FilterGroupItem groupName="__basic" label="All Items Posting Date" name="DateA" mandatory="true" visibleInFilterBar="{filter>/ShowDateFieldA}">
     <fb:control>
         <DateRangeSelection
             id="drsDate"
             width="600px"
-            dateValue="{filter>/FromDate}"
-            secondDateValue="{filter>/ToDate}"
+            dateValue="{filter>/FromDateA}"
+            secondDateValue="{filter>/ToDateA}"
             maxDate="{filter>/MaxDate}"
             change=".onDateRangeChange" 
             displayFormat="dd-MM-yyyy"
-            valueFormat="yyyyMMdd"/>
+            valueFormat="yyyyMMdd" />
+
+    </fb:control>
+</fb:FilterGroupItem>
+
+<fb:FilterGroupItem groupName="__basic" label="Cleared Items Posting Date" name="DateC" mandatory="true" visibleInFilterBar="{filter>/ShowDateFieldC}">
+    <fb:control>
+            <DateRangeSelection
+            id="drsDate1"
+            width="600px"
+            dateValue="{filter>/FromDateC}"
+            secondDateValue="{filter>/ToDateC}"
+            maxDate="{filter>/MaxDate}"
+            change=".onDateRangeChange" 
+            displayFormat="dd-MM-yyyy"
+            valueFormat="yyyyMMdd"  />
+    </fb:control>
+</fb:FilterGroupItem>
+
+<fb:FilterGroupItem groupName="__basic" label="Open At Key Date" name="DateO" mandatory="true" visibleInFilterBar="{filter>/ShowDateFieldO}">
+    <fb:control>
+            <DatePicker value="{filter>/FromDateO}"  displayFormat="yyyy-MM-dd" valueFormat="yyyyMMdd" />
     </fb:control>
 </fb:FilterGroupItem>
          </fb:filterGroupItems>

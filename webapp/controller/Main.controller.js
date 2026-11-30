@@ -21,10 +21,20 @@ sap.ui.define([
             var oFilterModel = new JSONModel({
                 CompanyCode: "",
                 Division: "",
+                Status:"A",
                 Customers: [],
                 FromDate: dFirstOfMonth,
                 ToDate: dToday,
-                MaxDate: dToday
+                MaxDate: dToday,
+                FromDateA: dFirstOfMonth,
+                ToDateA: dToday,
+                FromDateO: dFirstOfMonth,
+                ToDateO: dToday,
+                FromDateC: dFirstOfMonth,
+                ToDateC: dToday,
+                ShowDateFieldA:true,
+                ShowDateFieldO:false,
+                ShowDateFieldC:false
             });
             this.getView().setModel(oFilterModel, "filter");
         },
@@ -49,6 +59,28 @@ oTable.setMode(
     this._oValueHelpDialog.setTitle(this._oVHConfig.title);
     this._oValueHelpDialog.open();
 },
+
+        onStatusChange: function (oEvent) {
+            var sSelectedKey = oEvent.getSource().getSelectedKey();
+
+            var oModel = this.getView().getModel("filter");
+
+            if (sSelectedKey === 'A') {
+                oModel.setProperty("/ShowDateFieldA", true);
+                oModel.setProperty("/ShowDateFieldO", false);
+                oModel.setProperty("/ShowDateFieldC", false);
+            }
+            else if (sSelectedKey === 'O') {
+                oModel.setProperty("/ShowDateFieldA", false);
+                oModel.setProperty("/ShowDateFieldO", true);
+                oModel.setProperty("/ShowDateFieldC", false);
+            }
+            else if (sSelectedKey === 'C') {
+                oModel.setProperty("/ShowDateFieldA", false);
+                oModel.setProperty("/ShowDateFieldO", false);
+                oModel.setProperty("/ShowDateFieldC", true);
+            }
+        },
         onCompanyCodeValueHelp: function (oEvent) {
          this._oSource = oEvent.getSource();
          this._oVHConfig = { entitySet: "/CompanyCodeSet",key: "Bukrs",  description: "Butxt", title: "Select Company Code", multiSelect: false};
@@ -147,6 +179,7 @@ onValueHelpOk: function () {
             if (!oFilter.CompanyCode) { aErrors.push("Company Code"); }
             if (!aTokens.length) { aErrors.push("Customer"); }
             if (!oFilter.Division) { aErrors.push("Division"); }
+            if (!oFilter.Status) { aErrors.push("Status"); }
             if (!dFrom || oDRS.getValueState() === "Error") {
                 oDRS.setValueState("Error");
                 oDRS.setValueStateText("Enter a valid date");
@@ -186,7 +219,7 @@ onValueHelpOk: function () {
                 })
             ];
            // oView.setBusy(true);
-
+            
             var okunr = [];
             aTokens.map(function (oToken) {
                 okunr.push(oToken.getKey());
