@@ -7,8 +7,17 @@ sap.ui.define([
     "sap/ui/model/FilterOperator",
     "sap/m/Token",
     "sap/m/MessageBox",
-    "sap/m/PDFViewer"
-], function (Controller, Fragment, JSONModel, Filter, FilterOperator, Token, MessageBox , PDFViewer) {
+    "sap/m/PDFViewer",
+    "sap/m/Input",
+    "sap/m/Column",
+    "sap/m/Label",
+    "sap/m/ColumnListItem",
+    "sap/m/Text",
+     "sap/ui/comp/valuehelpdialog/ValueHelpDialog",
+     "sap/ui/comp/filterbar/FilterBar",
+    "sap/ui/comp/filterbar/FilterGroupItem"
+], function (Controller, Fragment, JSONModel, Filter, FilterOperator, Token, MessageBox , PDFViewer,Input,Column,Label,ColumnListItem,Text,ValueHelpDialog , FilterBar,
+    FilterGroupItem) {
     "use strict";
     return Controller.extend("zficuststat.controller.Main", {
         onInit() {
@@ -37,6 +46,8 @@ sap.ui.define([
                 ShowDateFieldC:false
             });
             this.getView().setModel(oFilterModel, "filter");
+            this.byId("fbCustomer").getFilterGroupItems()[5].setVisible(false);
+            this.byId("fbCustomer").getFilterGroupItems()[6].setVisible(false);
         },
         _openValueHelp: async function () {
          if (!this._oValueHelpDialog) {
@@ -63,23 +74,36 @@ oTable.setMode(
         onStatusChange: function (oEvent) {
             var sSelectedKey = oEvent.getSource().getSelectedKey();
 
-            var oModel = this.getView().getModel("filter");
-
             if (sSelectedKey === 'A') {
-                oModel.setProperty("/ShowDateFieldA", true);
-                oModel.setProperty("/ShowDateFieldO", false);
-                oModel.setProperty("/ShowDateFieldC", false);
+                this.getView().getModel("filter").getData().ShowDateFieldA =  true;
+                this.getView().getModel("filter").getData().ShowDateFieldO =  false;
+                this.getView().getModel("filter").getData().ShowDateFieldC =  false;
+                
+                this.byId("fbCustomer").getFilterGroupItems()[4].setVisible(true);
+                this.byId("fbCustomer").getFilterGroupItems()[5].setVisible(false);
+                this.byId("fbCustomer").getFilterGroupItems()[6].setVisible(false);
             }
             else if (sSelectedKey === 'O') {
-                oModel.setProperty("/ShowDateFieldA", false);
-                oModel.setProperty("/ShowDateFieldO", true);
-                oModel.setProperty("/ShowDateFieldC", false);
+                this.getView().getModel("filter").getData().ShowDateFieldA =  false;
+                this.getView().getModel("filter").getData().ShowDateFieldO =  true;
+                this.getView().getModel("filter").getData().ShowDateFieldC =  false;
+
+                this.byId("fbCustomer").getFilterGroupItems()[4].setVisible(false);
+                this.byId("fbCustomer").getFilterGroupItems()[5].setVisible(false);
+                this.byId("fbCustomer").getFilterGroupItems()[6].setVisible(true);
             }
             else if (sSelectedKey === 'C') {
-                oModel.setProperty("/ShowDateFieldA", false);
-                oModel.setProperty("/ShowDateFieldO", false);
-                oModel.setProperty("/ShowDateFieldC", true);
+                this.getView().getModel("filter").getData().ShowDateFieldA =  false;
+                this.getView().getModel("filter").getData().ShowDateFieldO =  false;
+                this.getView().getModel("filter").getData().ShowDateFieldC = true;
+
+                this.byId("fbCustomer").getFilterGroupItems()[4].setVisible(false);
+                this.byId("fbCustomer").getFilterGroupItems()[5].setVisible(true);
+                this.byId("fbCustomer").getFilterGroupItems()[6].setVisible(false);
             }
+
+            this.getView().getModel("filter").refresh(true);
+
         },
         onCompanyCodeValueHelp: function (oEvent) {
          this._oSource = oEvent.getSource();
@@ -172,13 +196,13 @@ onValueHelpOk: function () {
             var oView = this.getView();
             var oFilter = oView.getModel("filter").getData();
             var oDRS = this.byId("drsDate");
-            var aTokens = this.byId("miCustomer").getTokens();
+            var aTokens = this.byId("customerInput").getTokens();
             var dFrom = oDRS.getDateValue();
             var dTo = oDRS.getSecondDateValue() || dFrom;
             var aErrors = [];
             if (!oFilter.CompanyCode) { aErrors.push("Company Code"); }
             if (!aTokens.length) { aErrors.push("Customer"); }
-            if (!oFilter.Division) { aErrors.push("Division"); }
+            // if (!oFilter.Division) { aErrors.push("Division"); }
             if (!oFilter.Status) { aErrors.push("Status"); }
             if (!dFrom || oDRS.getValueState() === "Error") {
                 oDRS.setValueState("Error");
@@ -209,7 +233,7 @@ onValueHelpOk: function () {
                 });
             var aFilters = [
                 new Filter("Bukrs", FilterOperator.EQ, oFilter.CompanyCode),
-                new Filter("Spart", FilterOperator.EQ, oFilter.Division),
+                // new Filter("Spart", FilterOperator.EQ, oFilter.Division),
                 oDateFilter,
                 new Filter({
                     filters: aTokens.map(function (oToken) {
@@ -221,14 +245,34 @@ onValueHelpOk: function () {
            // oView.setBusy(true);
             
             var okunr = [];
+            var skunrvalue = "";
+            var obtflag = false;
             aTokens.map(function (oToken) {
-                okunr.push(oToken.getKey());
+                if(oToken.data("range") !== null){
+                    var oRange = oToken.data("range");
+                    if (oRange) {
+                        obtflag = true;
+                        skunrvalue = oRange.value1+"-"+oRange.value2;
+                    }
+                }else{
+                    okunr.push(oToken.getKey());
+                }
             });
-            var skunnrstring = okunr.join(",");
+            if (obtflag) {
+                var skunnrstring = skunrvalue;
+            }
+            else {
+                var skunnrstring = okunr.join(",");
+            }
+           
             var sstring = "";
             var sname = 'Customer Statement';
+            if(skunnrstring.indexOf(",") === -1 && skunnrstring.indexOf("-")  === -1 ){
+                debugger;
+                skunnrstring = skunnrstring +"," + "";
+            }
             debugger;
-            sstring = "Bukrs='" + oFilter.CompanyCode + "',Kunnr='" + skunnrstring + "',Spart='" + oFilter.Division + "',FromDate='" + sFrom + "',ToDate='" + sTo + "'";
+            sstring = "Bukrs='" + oFilter.CompanyCode + "',Kunnr='" + skunnrstring + "',Status='" + oFilter.Status + "',Spart='" + oFilter.Division + "',FromDate='" + sFrom + "',ToDate='" + sTo + "'";
             sstring = "/sap/opu/odata/sap/ZFI_CUST_STATEMENT_SRV/FormSet(" + sstring + ")/$value"
 
             console.log("PDF URL:", sstring);
@@ -247,6 +291,224 @@ onValueHelpOk: function () {
             //         MessageBox.error("Failed to load customer statement");
             //     }
             // });
+        },
+
+        onCustomerValueHelpNew: function () {
+            this.oSearchField = "";
+            var oView = this.getView();
+            var oModel = oView.getModel();
+            // oView.byId("customerInput").setTokens([]);
+            if (!this._oCustomerVHD) {
+
+                // Create Value Help Dialog
+                this._oCustomerVHD = new ValueHelpDialog({
+                    title: "Select Customer",
+                    supportMultiselect: true,
+                    supportRanges: true,
+                    supportRangesOnly: false,
+                    key: "Kunnr",
+                    descriptionKey: "Name1",
+                    ok: function (oEvent) {
+
+                        var aTokens = oEvent.getParameter("tokens");
+
+                        oView.byId("customerInput")
+                            .setTokens(aTokens);
+
+                        this.close();
+
+                    },
+
+                    cancel: function () {
+                        this.close();
+                    },
+
+                    afterClose: function (e) {
+                        
+                    }
+
+                });
+
+                this._oCustomerVHD.setRangeKeyFields([
+                    {
+                        key: "Kunnr",
+                        label: "Customer Number"
+                    }
+                ]);
+                // Filter Bar
+             this.oSearchField = new Input({
+                    placeholder: "Search Customer Number / Name",
+                    width: "100%",
+                    submit: function (oEvent) {
+                        this._searchCustomers(
+                            oEvent.getSource().getValue()
+                        );
+                    }.bind(this)
+                });
+
+                var oFilterBar = new FilterBar({
+                    advancedMode: true,
+                    filterBarExpanded: true,
+                    filterGroupItems: [
+                        new FilterGroupItem({
+                            groupName: "Basic",
+                            name: "Customer",
+                            label: "Customer",
+                            control: this.oSearchField
+                        })
+                    ],
+
+                    search: function (oEvent) {
+                        var sValue = this.oSearchField.getValue();
+                        this._searchCustomers(sValue);
+                    }.bind(this)
+                });
+
+                this._oCustomerVHD.setFilterBar(oFilterBar);
+
+                // Table
+                var oTable = this._oCustomerVHD.getTable();
+
+                oTable.setModel(oModel);
+
+                if (oTable.bindRows) {
+
+                    // Desktop table
+                    oTable.addColumn(new sap.ui.table.Column({
+                        label: new sap.m.Label({
+                            text: "Customer Number"
+                        }),
+                        template: new sap.m.Text({
+                            text: "{Kunnr}"
+                        })
+                    }));
+
+                    oTable.addColumn(new sap.ui.table.Column({
+                        label: new sap.m.Label({
+                            text: "Customer Name"
+                        }),
+                        template: new sap.m.Text({
+                            text: "{Name1}"
+                        })
+                    }));
+
+                    // Bind OData entity set
+                    oTable.bindRows({
+                        path: "/CustomerNoSet"
+                    });
+
+                } else {
+
+                    // Responsive table
+                    oTable.addColumn(new sap.m.Column({
+                        header: new sap.m.Label({
+                            text: "Customer Number"
+                        })
+                    }));
+
+                    oTable.addColumn(new sap.m.Column({
+                        header: new sap.m.Label({
+                            text: "Customer Name"
+                        })
+                    }));
+
+                    oTable.bindItems({
+                        path: "/CustomerNoSet",
+                        template: new sap.m.ColumnListItem({
+                            cells: [
+                                new sap.m.Text({
+                                    text: "{Kunnr}"
+                                }),
+                                new sap.m.Text({
+                                    text: "{Name1}"
+                                })
+                            ]
+                        })
+                    });
+
+                }
+
+                this._oCustomerVHD.update();
+
+                // Store references
+                this._oCustomerVHD._searchField = this.oSearchField;
+            }
+            //begin
+            // Clear dialog tokens
+           // this._oCustomerVHD.setTokens([]);
+
+            
+            //end
+            // Set existing tokens
+
+            // var aTokens = oView.byId("customerInput").getTokens();
+            // this._oCustomerVHD.setTokens(aTokens);
+
+
+            var oCustomerInput = oView.byId("customerInput");
+            var aTokens11 = oCustomerInput.getTokens();
+
+            var aUniqueTokens = [];
+            var oExistingKeys = {};
+
+            aTokens11.forEach(function (oToken) {
+                var sKey = oToken.getKey();
+
+                if (!oExistingKeys[sKey]) {
+                    oExistingKeys[sKey] = true;
+                    aUniqueTokens.push(oToken);
+                }
+            });
+
+            oCustomerInput.setTokens(aUniqueTokens);
+            
+
+
+            this._oCustomerVHD.setModel(oModel);
+
+
+            this._oCustomerVHD.open();
+
+        },
+
+        // Search Customers
+        _searchCustomers: function (sValue) {
+
+            var oTable = this._oCustomerVHD.getTable();
+
+            var aFilters = [];
+
+            if (sValue) {
+
+                aFilters.push(new Filter({
+                    filters: [
+                        new Filter(
+                            "Kunnr",
+                            FilterOperator.EQ,
+                            sValue
+                        )
+                        // ,
+                        // new Filter(
+                        //     "Name1",
+                        //     FilterOperator.Contains,
+                        //     sValue
+                        // )
+                    ],
+                    and: false
+                }));
+
+            }
+
+            if (oTable.bindRows) {
+
+                oTable.getBinding("rows").filter(aFilters);
+
+            } else {
+
+                oTable.getBinding("items").filter(aFilters);
+
+            }
+
         }
     });
 });
