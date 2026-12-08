@@ -21,6 +21,7 @@ sap.ui.define([
 
             // enable routing
             this.getRouter().initialize();
+            this.setModel(new sap.ui.model.json.JSONModel,"local");
         }
     });
 });

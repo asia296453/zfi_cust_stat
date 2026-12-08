@@ -24,9 +24,9 @@
         <fb:FilterGroupItem  groupName="__basic" name="Customer" label="Customer" mandatory="true"  visibleInFilterBar="true">
         <fb:control>
            <MultiInput
-            id="customerInput"
-            width="300px"
-            showValueHelp="true"
+            id="customerInput" 
+            width="300px" change="onMultiInputChange"
+            showValueHelp="true" 
             valueHelpRequest=".onCustomerValueHelpNew"/>
         </fb:control>
         </fb:FilterGroupItem>

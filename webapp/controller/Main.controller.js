@@ -46,6 +46,8 @@ sap.ui.define([
                 ShowDateFieldC:false
             });
             this.getView().setModel(oFilterModel, "filter");
+ 
+            this.getOwnerComponent().getModel("local").setProperty("/searchcust","");
             this.byId("fbCustomer").getFilterGroupItems()[5].setVisible(false);
             this.byId("fbCustomer").getFilterGroupItems()[6].setVisible(false);
         },
@@ -192,6 +194,35 @@ onValueHelpOk: function () {
                 oDRS.setValueStateText("Enter a valid date");
             }
         },
+        onMultiInputChange: function (oEvent) {
+            var oMultiInput = oEvent.getSource();
+            var sValue = oMultiInput.getValue();
+
+            if (!sValue) {
+                return;
+            }
+
+            var aValues = sValue.split(/[,;\n\r\t]+/);
+
+            aValues.forEach(function (sItem) {
+                sItem = sItem.trim();
+
+                if (sItem) {
+                    var bExists = oMultiInput.getTokens().some(function (oToken) {
+                        return oToken.getKey() === sItem;
+                    });
+
+                    if (!bExists) {
+                        oMultiInput.addToken(new sap.m.Token({
+                            key: sItem,
+                            text: sItem
+                        }));
+                    }
+                }
+            });
+
+            oMultiInput.setValue("");
+        },
         onSearch: function () {
             var oView = this.getView();
             var oFilter = oView.getModel("filter").getData();
@@ -324,7 +355,7 @@ onValueHelpOk: function () {
                     },
 
                     afterClose: function (e) {
-                        
+                        debugger;
                     }
 
                 });
@@ -339,6 +370,7 @@ onValueHelpOk: function () {
              this.oSearchField = new Input({
                     placeholder: "Search Customer Number / Name",
                     width: "100%",
+                    value:"{local>/searchcust}",
                     submit: function (oEvent) {
                         this._searchCustomers(
                             oEvent.getSource().getValue()
