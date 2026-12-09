@@ -283,7 +283,11 @@ onValueHelpOk: function () {
                     var oRange = oToken.data("range");
                     if (oRange) {
                         obtflag = true;
-                        skunrvalue = oRange.value1+"-"+oRange.value2;
+                        if(oRange.value2 !== null){                            
+                            skunrvalue = oRange.value1+"-"+oRange.value2;
+                        }else{
+                            skunrvalue = oRange.value1 ;
+                        }
                     }
                 }else{
                     okunr.push(oToken.getKey());
@@ -325,6 +329,7 @@ onValueHelpOk: function () {
         },
 
         onCustomerValueHelpNew: function () {
+            debugger;
             this.oSearchField = "";
             var oView = this.getView();
             var oModel = oView.getModel();
@@ -515,7 +520,7 @@ onValueHelpOk: function () {
                 aFilters.push(new Filter({
                     filters: [
                         new Filter(
-                            "Kunnr",
+                            "Name1",
                             FilterOperator.EQ,
                             sValue
                         )
