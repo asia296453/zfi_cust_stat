@@ -18,6 +18,8 @@ sap.ui.define([
 
             // set the device model
             this.setModel(models.createDeviceModel(), "device");
+            this.setModel(new sap.ui.model.json.JSONModel(), "LocalModel");
+            this.setModel(new sap.ui.model.json.JSONModel(), "customer");
 
             // enable routing
             this.getRouter().initialize();

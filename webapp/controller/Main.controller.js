@@ -48,6 +48,7 @@ sap.ui.define([
             this.getView().setModel(oFilterModel, "filter");
  
             this.getOwnerComponent().getModel("local").setProperty("/searchcust","");
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/ParentCust", "");
             this.byId("fbCustomer").getFilterGroupItems()[5].setVisible(false);
             this.byId("fbCustomer").getFilterGroupItems()[6].setVisible(false);
         },
@@ -224,10 +225,11 @@ onValueHelpOk: function () {
             oMultiInput.setValue("");
         },
         onSearch: function () {
+            debugger;
             var oView = this.getView();
             var oFilter = oView.getModel("filter").getData();
             var oDRS = this.byId("drsDate");
-            var aTokens = this.byId("customerInput").getTokens();
+            var aTokens = this.getOwnerComponent().getModel("LocalModel").getProperty("/ParentCust"); //this.byId("customerInput").getTokens();
             var dFrom = oDRS.getDateValue();
             var dTo = oDRS.getSecondDateValue() || dFrom;
             var aErrors = [];
@@ -254,59 +256,17 @@ onValueHelpOk: function () {
             var sFrom = oDateFormat.format(dFrom);
             var sTo = oDateFormat.format(dTo);
             
-            var oDateFilter = (sFrom === sTo)
-                ? new Filter("Budat", FilterOperator.EQ, sFrom)
-                : new Filter({
-                    path: "Budat",
-                    operator: FilterOperator.BT,
-                    value1: sFrom,
-                    value2: sTo
-                });
-            var aFilters = [
-                new Filter("Bukrs", FilterOperator.EQ, oFilter.CompanyCode),
-                // new Filter("Spart", FilterOperator.EQ, oFilter.Division),
-                oDateFilter,
-                new Filter({
-                    filters: aTokens.map(function (oToken) {
-                        return new Filter("Kunnr", FilterOperator.EQ, oToken.getKey());
-                    }),
-                    and: false
-                })
-            ];
+           
            // oView.setBusy(true);
             
-            var okunr = [];
-            var skunrvalue = "";
-            var obtflag = false;
-            aTokens.map(function (oToken) {
-                if(oToken.data("range") !== null){
-                    var oRange = oToken.data("range");
-                    if (oRange) {
-                        obtflag = true;
-                        if(oRange.value2 !== null){                            
-                            skunrvalue = oRange.value1+"-"+oRange.value2;
-                        }else{
-                            skunrvalue = oRange.value1 ;
-                        }
-                    }
-                }else{
-                    okunr.push(oToken.getKey());
-                }
-            });
-            if (obtflag) {
-                var skunnrstring = skunrvalue;
-            }
-            else {
-                var skunnrstring = okunr.join(",");
-            }
+            var skunnrstring = aTokens;
            
             var sstring = "";
             var sname = 'Customer Statement';
             if(skunnrstring.indexOf(",") === -1 && skunnrstring.indexOf("-")  === -1 ){
-                debugger;
                 skunnrstring = skunnrstring +"," + "";
-            }
-            debugger;
+            } 
+
             sstring = "Bukrs='" + oFilter.CompanyCode + "',Kunnr='" + skunnrstring + "',Status='" + oFilter.Status + "',Spart='" + oFilter.Division + "',FromDate='" + sFrom + "',ToDate='" + sTo + "'";
             sstring = "/sap/opu/odata/sap/ZFI_CUST_STATEMENT_SRV/FormSet(" + sstring + ")/$value"
 
@@ -329,7 +289,6 @@ onValueHelpOk: function () {
         },
 
         onCustomerValueHelpNew: function () {
-            debugger;
             this.oSearchField = "";
             var oView = this.getView();
             var oModel = oView.getModel();
@@ -546,6 +505,211 @@ onValueHelpOk: function () {
 
             }
 
-        }
+        },
+
+         getOdata: function (surl, smodelname, ofilter, ssearch) {
+            return new Promise((resolve, reject) => {
+                if (ofilter === null) {
+                    this.showBusy(true);
+                    this.getOwnerComponent().getModel().read(surl, {
+                        success: function (oData) {
+                            this.showBusy(false);
+                            if (oData.results === undefined) {
+                                this.getOwnerComponent().getModel(smodelname).setProperty("/results", oData);
+                                resolve(oData);
+                            } else {
+                                this.getOwnerComponent().getModel(smodelname).setProperty("/results", oData.results);
+                                resolve(oData.results);
+                            }
+
+                        }.bind(this),
+                        error: function (oError) {
+                            this.showBusy(false);
+                            reject();
+                        }.bind(this)
+                    });
+                } else {
+                    this.showBusy(true);
+                     if(ssearch !== null && ssearch !== '' && ssearch !== undefined){
+                        this.getOwnerComponent().getModel().read(surl, {
+                        filters: [ofilter],
+                         urlParameters: {
+                         "search": ssearch
+                        },
+                        success: function (oData) {
+                            this.showBusy(false);
+                            if (smodelname !== '') {
+                            if (oData.results !== undefined) {
+                                
+                                resolve(oData.results);
+                            } else {
+                                resolve(oData);
+                            }}
+                            resolve(oData.results);
+                        }.bind(this),
+                        error: function (oError) {
+                            this._showBusy(false);
+                                var sMsg = "Error loading data.";
+            try {
+                var oResp = JSON.parse(oError.responseText);
+                sMsg = (oResp.error && oResp.error.message && oResp.error.message.value) || sMsg;
+            } catch (e) {
+                var m = oError.responseText &&
+                        oError.responseText.match(/<message[^>]*>([^<]+)<\/message>/i);
+                sMsg = m ? m[1] : (oError.responseText || sMsg);
+            }
+            MessageBox.error(sMsg);
+                            reject();
+                        }.bind(this)
+                    });
+                    }
+                    else{
+                    this.getOwnerComponent().getModel().read(surl, {
+                        filters: [ofilter],
+                        success: function (oData) {
+                            this.showBusy(false);
+                            this.getOwnerComponent().getModel(smodelname).setProperty("/results", oData.results);
+                                 if(this.getView().getModel("customer").getData().results !== undefined
+                                    && this.getView().getModel("customer").getData().results.length > 0)
+                                    {
+                                        this.getView().getModel("customer").setSizeLimit(3000);
+                                    }
+                            resolve(oData.results);
+                        }.bind(this),
+                        error: function (oError) {
+                            this.showBusy(false);
+                            reject();
+                        }.bind(this)
+                    });
+                }
+                }
+            });
+        },
+getModel: function (e) {
+            return this.getView().getModel(e)
+        },
+        setModel: function (e, t) {
+            return this.getView().setModel(e, t)
+        },
+        showBusy: function (bBusy) {
+            if (bBusy) {
+                sap.ui.core.BusyIndicator.show(0);
+            } else {
+                sap.ui.core.BusyIndicator.hide();
+            }
+        },
+        getText: function (sProperty, aArgs) {
+            if (!this._oResourceBundle) {
+                this._oResourceBundle = this.getModel("i18n").getResourceBundle();
+            }
+            return this._oResourceBundle.getText(sProperty, aArgs);
+        },
+
+        getResourceBundle: function (sText) {
+            return this.getOwnerComponent().getModel("i18n").getResourceBundle()
+        },
+
+/** Customer screen code begin asia*/
+
+        onOpenParentCust: function (oEvent) {
+            // Reset all dialog state
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/custSearchVal", "");
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/custCondVal1", "");
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/custCondVal2", "");
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/custCondKey", "BT");
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/custCondFilter", "");
+            this.getOwnerComponent().getModel("LocalModel").refresh();
+
+            // Clear previous customer results
+            this.getOwnerComponent().getModel("customer").setProperty("/results", []);
+
+            // Create fragment only once
+            if (!this.ParentCustf4) {
+                this.ParentCustf4 = sap.ui.xmlfragment(
+                    "zficuststat.fragment.Customer", this
+                );
+                this.getView().addDependent(this.ParentCustf4);
+            }
+
+            // Load initial data
+            this.getOdata("/CustomerNoSet", "customer", []);
+
+            this.ParentCustf4.open();
+        },
+
+        onCancelParentCust: function () {
+            this.ParentCustf4.close();
+        },
+
+        onConfirmParentCust: function (e) {
+
+            var oMod = this.getOwnerComponent().getModel("LocalModel").getData();
+            var sResult = "";
+
+            // Check which tab was used — Define Conditions takes priority
+            if (oMod.custCondVal1 !== undefined && oMod.custCondVal1.trim() !== "") {
+
+                // ── Define Conditions tab ─────────────────────────────────────────────
+                var oFilter = this._buildCustCondFilter(
+                    oMod.custCondKey,
+                    oMod.custCondVal1.trim(),
+                    oMod.custCondVal2 ? oMod.custCondVal2.trim() : "",
+                    "Lifnr"
+                );
+
+                this.getOwnerComponent().getModel("LocalModel")
+                    .setProperty("/custCondFilter", oFilter);
+
+                // Build display label for the input field
+                if (oMod.custCondKey === "BT") {
+                    sResult = oMod.custCondVal1.trim() + "-" + oMod.custCondVal2.trim();
+                } else {
+                    sResult = oMod.custCondVal1.trim();
+                }
+
+            }
+
+            else {
+                    // ── Search and Select tab — collect checked rows ──────────────────────
+                    var oTable = sap.ui.getCore().byId("parentCustTab");
+                    var aItems = oTable.getItems();
+                    var aSelected = [];
+
+                    aItems.forEach(function (oItem) {
+                        if (oItem.getMultiSelectControl().getProperty("selected")) {
+                            // Lifnr is in the first cell
+                            aSelected.push(oItem.getCells()[0].getProperty("text"));
+                        }
+                    });
+
+                    oTable.removeSelections();
+
+                    // Clear any previously set condition filter
+                    this.getOwnerComponent().getModel("LocalModel")
+                        .setProperty("/custCondFilter", "");
+
+
+                    sResult = aSelected.join(",");
+            }
+            
+            // Set the display value in the input field
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/ParentCust", sResult);
+            this.getOwnerComponent().getModel("LocalModel").refresh(true);
+
+            this.ParentCustf4.close();
+        },
+        
+_buildCustCondFilter: function (sKey, sVal1, sVal2, sField) {
+    switch (sKey) {
+        case "BT":
+            return new Filter(sField, FilterOperator.BT, sVal1, sVal2);
+        case "Contains":
+            return new Filter(sField, FilterOperator.Contains, sVal1);
+        case "EQ":
+        default:
+            return new Filter(sField, FilterOperator.EQ, sVal1);
+    }
+},
+/** Customer screen code end */
     });
 });

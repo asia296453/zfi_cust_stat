@@ -1,0 +1,124 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:f="sap.ui.layout.form"
+    xmlns:core="sap.ui.core">
+
+    <Dialog
+        id="openParentCustDialog"
+        title="Customer"
+        contentWidth="60%"
+        contentHeight="60%"
+        resizable="true"
+        draggable="true">
+
+        <IconTabBar
+            id="idParentCustIconTabBar"
+            expanded="{device>/isNoPhone}"
+            class="sapUiResponsiveContentPadding"
+            select=".onParentCustTabSelect">
+
+            <items>
+
+                <!-- Tab 1: Search and Select -->
+                <IconTabFilter text="Search and Select" key="1">
+                    <f:SimpleForm
+                        editable="true"
+                        layout="ResponsiveGridLayout"
+                        labelSpanXL="12"
+                        labelSpanL="12"
+                        labelSpanM="12"
+                        labelSpanS="12"
+                        adjustLabelSpan="false"
+                        emptySpanXL="0"
+                        emptySpanL="0"
+                        emptySpanM="0"
+                        emptySpanS="0"
+                        columnsXL="1"
+                        columnsL="1"
+                        columnsM="1"
+                        singleContainerFullSize="false"
+                        class="formNoTitle zspacerem">
+
+                        <f:content>
+                            <core:Title/>
+                            <HBox>
+                                <SearchField
+                                    value="{LocalModel>/custSearchVal}"
+                                    width="100%"
+                                    search=".onSearchParentCust"/>
+                                <Button
+                                    text="Go"
+                                    press=".onSearchParentCust"
+                                    class="zbtn"/>
+                            </HBox>
+                            <core:Title/>
+                            <Table
+                                id="parentCustTab"
+                                mode="MultiSelect"
+                                items="{path:'customer>/results', templateShareable: false}" >
+                                <columns>
+                                    <Column width="40%">
+                                        <Text text="Customer"/>
+                                    </Column>
+                                    <Column width="60%">
+                                        <Text text="Name"/>
+                                    </Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem>
+                                        <Text text="{customer>Kunnr}"/>
+                                        <Text text="{customer>Name1}"/>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                            <core:Title/>
+                        </f:content>
+                    </f:SimpleForm>
+                </IconTabFilter>
+
+                <!-- Tab 2: Define Conditions -->
+                <IconTabFilter text="Define Conditions" key="2">
+                    <VBox class="sapUiSmallMargin">
+                        <HBox>
+                            <ComboBox
+                                selectedKey="{LocalModel>/custCondKey}"
+                                width="12rem"
+                                change=".onChangeCustCondKey">
+                                <items>
+                                    <core:Item key="Contains" text="Contains"/>
+                                    <core:Item key="EQ"       text="equal to"/>
+                                    <core:Item key="BT"       text="between"/>
+                                </items>
+                            </ComboBox>
+                            <Input
+                                value="{LocalModel>/custCondVal1}"
+                                width="12rem"
+                                class="zinp"
+                                placeholder="Value"/>
+                            <Input
+                                value="{LocalModel>/custCondVal2}"
+                                width="12rem"
+                                class="zinp"
+                                placeholder="To Value"
+                                visible="{= ${LocalModel>/custCondKey} === 'BT' ? true : false}"/>
+                        </HBox>
+                    </VBox>
+                </IconTabFilter>
+
+            </items>
+        </IconTabBar>
+
+        <beginButton>
+            <Button
+                text="OK"
+                type="Emphasized"
+                press=".onConfirmParentCust"/>
+        </beginButton>
+        <endButton>
+            <Button
+                text="Cancel"
+                press=".onCancelParentCust"/>
+        </endButton>
+
+    </Dialog>
+</core:FragmentDefinition>

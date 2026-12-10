@@ -24,10 +24,10 @@
         <fb:FilterGroupItem  groupName="__basic" name="Customer" label="Customer" mandatory="true"  visibleInFilterBar="true">
         <fb:control>
            <MultiInput
-            id="customerInput" 
+             value="{LocalModel>/ParentCust}" 
             width="300px" change="onMultiInputChange"
             showValueHelp="true" 
-            valueHelpRequest=".onCustomerValueHelpNew"/>
+            valueHelpRequest=".onOpenParentCust"/>
         </fb:control>
         </fb:FilterGroupItem>
         <fb:FilterGroupItem groupName="__basic" name="Division" label="Division"   visibleInFilterBar="true">
