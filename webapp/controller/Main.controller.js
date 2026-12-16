@@ -15,9 +15,10 @@ sap.ui.define([
     "sap/m/Text",
      "sap/ui/comp/valuehelpdialog/ValueHelpDialog",
      "sap/ui/comp/filterbar/FilterBar",
-    "sap/ui/comp/filterbar/FilterGroupItem"
+    "sap/ui/comp/filterbar/FilterGroupItem",
+    "sap/ui/model/type/String"
 ], function (Controller, Fragment, JSONModel, Filter, FilterOperator, Token, MessageBox , PDFViewer,Input,Column,Label,ColumnListItem,Text,ValueHelpDialog , FilterBar,
-    FilterGroupItem) {
+    FilterGroupItem,TypeString) {
     "use strict";
     return Controller.extend("zficuststat.controller.Main", {
         onInit() {
@@ -51,6 +52,17 @@ sap.ui.define([
             this.getOwnerComponent().getModel("LocalModel").setProperty("/ParentCust", "");
             this.byId("fbCustomer").getFilterGroupItems()[5].setVisible(false);
             this.byId("fbCustomer").getFilterGroupItems()[6].setVisible(false);
+
+            var svar = {
+                "custSearchVal": "",
+                "custCondVal1": "",
+                "custCondVal2": "",
+                "custCondKey": "BT",
+                "custCondFilter": ""
+            };
+            var ovar = [];
+            ovar.push(svar);
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/add", ovar);
         },
         _openValueHelp: async function () {
          if (!this._oValueHelpDialog) {
@@ -76,7 +88,8 @@ oTable.setMode(
 
         onStatusChange: function (oEvent) {
             var sSelectedKey = oEvent.getSource().getSelectedKey();
-
+            var dToday = new Date();
+            this.getView().getModel("filter").getData().ToDate = dToday;
             if (sSelectedKey === 'A') {
                 this.getView().getModel("filter").getData().ShowDateFieldA =  true;
                 this.getView().getModel("filter").getData().ShowDateFieldO =  false;
@@ -94,6 +107,12 @@ oTable.setMode(
                 this.byId("fbCustomer").getFilterGroupItems()[4].setVisible(false);
                 this.byId("fbCustomer").getFilterGroupItems()[5].setVisible(false);
                 this.byId("fbCustomer").getFilterGroupItems()[6].setVisible(true);
+                var dToday = new Date();
+                var sDate = sap.ui.core.format.DateFormat
+                    .getDateInstance({ pattern: "dd-MM-yyyy" })
+                    .format(dToday);
+                this.getView().getModel("filter").getData().ToDate = sDate;
+                this.getView().getModel("filter").refresh(true);
             }
             else if (sSelectedKey === 'C') {
                 this.getView().getModel("filter").getData().ShowDateFieldA =  false;
@@ -610,7 +629,21 @@ getModel: function (e) {
         },
 
 /** Customer screen code begin asia*/
+        onpressadd: function (oEvent) {
+            debugger;
+            var oadd = this.getOwnerComponent().getModel("LocalModel").getProperty("/add");
 
+            var svar = {
+                "custSearchVal": "",
+                "custCondVal1": "",
+                "custCondVal2": "",
+                "custCondKey": "BT",
+                "custCondFilter": ""
+            };
+            var ovar = [];
+            oadd.push(svar);
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/add", oadd);
+        },
         onOpenParentCust: function (oEvent) {
             // Reset all dialog state
             this.getOwnerComponent().getModel("LocalModel").setProperty("/custSearchVal", "");
@@ -619,6 +652,17 @@ getModel: function (e) {
             this.getOwnerComponent().getModel("LocalModel").setProperty("/custCondKey", "BT");
             this.getOwnerComponent().getModel("LocalModel").setProperty("/custCondFilter", "");
             this.getOwnerComponent().getModel("LocalModel").refresh();
+
+            var svar = {
+                "custSearchVal": "",
+                "custCondVal1": "",
+                "custCondVal2": "",
+                "custCondKey": "BT",
+                "custCondFilter": ""
+            };
+            var ovar = [];
+            ovar.push(svar);
+            this.getOwnerComponent().getModel("LocalModel").setProperty("/add", ovar);
 
             // Clear previous customer results
             this.getOwnerComponent().getModel("customer").setProperty("/results", []);
@@ -643,30 +687,35 @@ getModel: function (e) {
 
         onConfirmParentCust: function (e) {
 
-            var oMod = this.getOwnerComponent().getModel("LocalModel").getData();
+            var oMod1 = this.getOwnerComponent().getModel("LocalModel").getData();
+            var oModConditions = oMod1.add;
             var sResult = "";
-
+            var ores = [];
             // Check which tab was used — Define Conditions takes priority
-            if (oMod.custCondVal1 !== undefined && oMod.custCondVal1.trim() !== "") {
+            if (oModConditions.length > 0 && oModConditions[0].custCondVal1 !== undefined && oModConditions[0].custCondVal1.trim() !== "") {
+                
+                for (var a = 0; a < oModConditions.length; a++) {
+                    var oMod = oModConditions[a];
+                    // ── Define Conditions tab ─────────────────────────────────────────────
+                    var oFilter = this._buildCustCondFilter(
+                        oMod.custCondKey,
+                        oMod.custCondVal1.trim(),
+                        oMod.custCondVal2 ? oMod.custCondVal2.trim() : "",
+                        "Lifnr"
+                    );
 
-                // ── Define Conditions tab ─────────────────────────────────────────────
-                var oFilter = this._buildCustCondFilter(
-                    oMod.custCondKey,
-                    oMod.custCondVal1.trim(),
-                    oMod.custCondVal2 ? oMod.custCondVal2.trim() : "",
-                    "Lifnr"
-                );
+                    this.getOwnerComponent().getModel("LocalModel")
+                        .setProperty("/custCondFilter", oFilter);
 
-                this.getOwnerComponent().getModel("LocalModel")
-                    .setProperty("/custCondFilter", oFilter);
-
-                // Build display label for the input field
-                if (oMod.custCondKey === "BT") {
-                    sResult = oMod.custCondVal1.trim() + "-" + oMod.custCondVal2.trim();
-                } else {
-                    sResult = oMod.custCondVal1.trim();
+                    // Build display label for the input field
+                    if (oMod.custCondKey === "BT") {
+                        sResult = oMod.custCondVal1.trim() + "-" + oMod.custCondVal2.trim();
+                    } else {
+                        sResult = oMod.custCondVal1.trim();
+                    }
+                    ores.push(sResult);
                 }
-
+                sResult = ores.join(",");
             }
 
             else {
@@ -710,6 +759,247 @@ _buildCustCondFilter: function (sKey, sVal1, sVal2, sField) {
             return new Filter(sField, FilterOperator.EQ, sVal1);
     }
 },
+onSearchParentCust: function (oEvent) {
+    var sVal     = this.getOwnerComponent().getModel("LocalModel").getProperty("/custSearchVal");    
+    var aFilters = [];
+    // Add Lifnr filter only if a value was typed
+    if (sVal && sVal.trim() !== "") {
+        aFilters.push(new sap.ui.model.Filter("Name1", sap.ui.model.FilterOperator.EQ, sVal.trim()));
+    }
+
+    this.getOdata("/CustomerNoSet", "customer",aFilters);
+
+
+    // Clear selections on refresh
+    sap.ui.getCore().byId("parentCustTab").removeSelections();
+},
 /** Customer screen code end */
+
+	
+onOpendynamiccustomer: function (oEvent) {
+
+    var that = this;
+
+    // Initial filter
+    var aTableFilters = [];
+ 
+
+    // Filter input
+    var oName1 = new sap.m.Input();
+
+    // Filter Bar
+    var oFilterBar = new sap.ui.comp.filterbar.FilterBar({
+
+        advancedMode: true,
+
+        search: function (oEvent) {
+
+            var sName1 = oEvent.getParameter("selectionSet")[0].getValue();
+
+            var aFilters = [];
+
+            if (sName1 !== "") {
+
+                aFilters.push(
+                    new sap.ui.model.Filter(
+                        "Name1",
+                        sap.ui.model.FilterOperator.EQ,
+                        sName1
+                    )
+                );
+            }
+
+            oDialog.getTableAsync().then(function (oTable) {
+
+                var oBinding =
+                    oTable.getBinding("rows") ||
+                    oTable.getBinding("items");
+
+                if (oBinding) {
+                    oBinding.filter(aFilters);
+                }
+
+            });
+        }
+    });
+
+    oFilterBar.setShowClearOnFB(true);
+
+    // Filter Group Item
+    oFilterBar.addFilterGroupItem(
+        new sap.ui.comp.filterbar.FilterGroupItem({
+
+            groupName: "__BASIC",
+            name: "Name1",
+            label: "Customer Name",
+            control: oName1
+
+        })
+    );
+
+    // Value Help Dialog
+    var oDialog = new sap.ui.comp.valuehelpdialog.ValueHelpDialog({
+
+        title: "Customer",
+
+        supportMultiselect: true,
+
+        supportRanges: true,
+
+        // Name1 as Key
+        key: "Kunnr",
+
+        filterBar: oFilterBar,
+
+        ok: function (oEvent) {//asia
+
+            var aTokens = oEvent.getParameter("tokens");
+
+            var aSelectedValues = [];
+            debugger;
+            aTokens.forEach(function (oToken) {
+
+                var oRange = oToken.data("range");
+
+                if (oRange) {
+
+                    // BETWEEN
+                    if (oRange.operation === "BT") {
+
+                        aSelectedValues.push(
+                            oRange.value1 + "-" + oRange.value2
+                        );
+
+                    }
+
+                    // CONTAINS
+                    else if (oRange.operation === "Contains") {
+
+                        aSelectedValues.push(
+                            "*" + oRange.value1 + "*"
+                        );
+
+                    }
+
+                    // EQUAL TO
+                    else if (oRange.operation === "EQ") {
+
+                        aSelectedValues.push(
+                            oRange.value1
+                        );
+
+                    }
+
+                } else {
+
+                    // Normal selected table row
+                    aSelectedValues.push(
+                        oToken.getProperty("key")
+                    );
+
+                }
+
+            });
+
+            // Convert selected values into comma-separated string
+            var sSelectedValues = aSelectedValues.join(",");
+
+            debugger;
+            that.getView().getModel("LocalModel").setProperty("/ParentCust", sSelectedValues);
+
+          
+
+            oDialog.close();
+            oDialog.destroy();
+
+        },
+
+        cancel: function () {
+
+            oDialog.close();
+            oDialog.destroy();
+
+        }
+
+    });
+
+    // Configure available range operations
+    oDialog.setIncludeRangeOperations([
+
+        sap.ui.comp.valuehelpdialog.ValueHelpRangeOperation.EQ,
+
+        sap.ui.comp.valuehelpdialog.ValueHelpRangeOperation.BT,
+
+        sap.ui.comp.valuehelpdialog.ValueHelpRangeOperation.Contains
+
+    ], "string");
+
+    oDialog.setExcludeRangeOperations([]);
+    // Range Key Field
+    oDialog.setRangeKeyFields([{
+
+        label: "Customer Name",
+        key: "Name1",
+        type: "string",
+        typeInstance: new sap.ui.model.type.String()
+
+    }]);
+
+    // Set OData Model
+    oDialog.setModel(this.getView().getModel());
+
+    // Build Table
+    oDialog.getTableAsync().then(function (oTable) {
+
+        oTable.setModel(that.getView().getModel());
+
+        // Customer Number Column
+        oTable.addColumn(
+            new sap.ui.table.Column({
+
+                label: new sap.m.Label({
+                    text: "Customer Number"
+                }),
+
+                template: new sap.m.Text({
+                    text: "{Kunnr}"
+                })
+
+            })
+        );
+
+        // Customer Name Column
+        oTable.addColumn(
+            new sap.ui.table.Column({
+
+                label: new sap.m.Label({
+                    text: "Customer Name"
+                }),
+
+                template: new sap.m.Text({
+                    text: "{Name1}"
+                })
+
+            })
+        );
+
+        // Bind Customer Entity Set
+        oTable.bindRows({
+
+            path: "/CustomerNoSet",
+
+            filters: aTableFilters
+
+        });
+
+        oDialog.update();
+
+    });
+
+    oDialog.open();
+
+},
+
+
     });
 });

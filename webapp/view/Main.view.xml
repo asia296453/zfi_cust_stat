@@ -25,9 +25,11 @@
         <fb:control>
            <MultiInput
              value="{LocalModel>/ParentCust}" 
-            width="300px" change="onMultiInputChange"
+            width="300px" 
             showValueHelp="true" 
-            valueHelpRequest=".onOpenParentCust"/>
+            valueHelpRequest=".onOpendynamiccustomer" />
+            <!--onOpenParentCust-->
+            <!--onOpendynamiccustomer-->
         </fb:control>
         </fb:FilterGroupItem>
         <fb:FilterGroupItem groupName="__basic" name="Division" label="Division"   visibleInFilterBar="true">
@@ -90,7 +92,7 @@
 
 <fb:FilterGroupItem groupName="__basic" label="Open At Key Date" name="DateO" mandatory="true" visibleInFilterBar="true">
     <fb:control>
-            <DatePicker value="{filter>/ToDate}"  displayFormat="yyyy-MM-dd" valueFormat="yyyyMMdd" />
+            <DatePicker dateValue="{filter>/ToDate}"  displayFormat="dd-MM-yyyy" valueFormat="yyyyMMdd" />
     </fb:control>
 </fb:FilterGroupItem>
          </fb:filterGroupItems>

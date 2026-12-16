@@ -78,10 +78,11 @@
 
                 <!-- Tab 2: Define Conditions -->
                 <IconTabFilter text="Define Conditions" key="2">
-                    <VBox class="sapUiSmallMargin">
+                <Button press="onpressadd" text="Add"  class="zinp" />
+                    <VBox class="sapUiSmallMargin" items="{LocalModel>/add}">                        
                         <HBox>
                             <ComboBox
-                                selectedKey="{LocalModel>/custCondKey}"
+                                selectedKey="{LocalModel>custCondKey}"
                                 width="12rem"
                                 change=".onChangeCustCondKey">
                                 <items>
@@ -91,16 +92,18 @@
                                 </items>
                             </ComboBox>
                             <Input
-                                value="{LocalModel>/custCondVal1}"
+                                value="{LocalModel>custCondVal1}"
                                 width="12rem"
                                 class="zinp"
                                 placeholder="Value"/>
                             <Input
-                                value="{LocalModel>/custCondVal2}"
+                                value="{LocalModel>custCondVal2}"
                                 width="12rem"
                                 class="zinp"
                                 placeholder="To Value"
-                                visible="{= ${LocalModel>/custCondKey} === 'BT' ? true : false}"/>
+                                visible="{= ${LocalModel>custCondKey} === 'BT' ? true : false}"/>
+
+                            
                         </HBox>
                     </VBox>
                 </IconTabFilter>
